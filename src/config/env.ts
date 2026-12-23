@@ -9,6 +9,8 @@ const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   CORS_ORIGIN: z.string().default('*'),
+  DATABASE_URL: z.url(),
+  DIRECT_URL: z.url(),
 });
 
 const parsed = envSchema.safeParse(process.env);
