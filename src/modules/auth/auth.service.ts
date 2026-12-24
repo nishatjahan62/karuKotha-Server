@@ -50,23 +50,32 @@ const fail = (error: string) => ({ redirectUrl: frontendUrl({ error }) });
 
 // ---------- Email & password ----------
 
-export async function register(input: RegisterInput): Promise<SafeUser> {
+export async function register(
+  input: RegisterInput,
+): Promise<{ accessToken: string; user: SafeUser }> {
   try {
     const user = await prisma.user.create({
       data: {
         name: input.name,
         email: normalizeEmail(input.email),
         password: await hashPassword(input.password),
-        // public registration can only ever create customers
+        // Public registration can only create customers.
         role: 'CUSTOMER',
       },
     });
-    return toSafeUser(user);
+
+    return {
+      accessToken: signAccessToken({
+        id: user.id,
+        role: user.role,
+      }),
+      user: toSafeUser(user),
+    };
   } catch (error) {
-    // covers both a pre-check miss and two simultaneous registrations
     if (isUniqueViolation(error)) {
       throw new ConflictError('Email already registered');
     }
+
     throw error;
   }
 }

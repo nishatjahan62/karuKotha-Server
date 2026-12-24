@@ -46,8 +46,14 @@ export async function registerHandler(
   req: Request,
   res: Response,
 ): Promise<void> {
-  const user = await register(req.body);
-  sendSuccess(res, { user }, 'User registered', 201);
+  const { accessToken, user } = await register(req.body);
+
+  sendSuccess(
+    res,
+    { accessToken, user },
+    'User registered successfully',
+    201,
+  );
 }
 
 export async function loginHandler(req: Request, res: Response): Promise<void> {
