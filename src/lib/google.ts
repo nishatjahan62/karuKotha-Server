@@ -44,6 +44,18 @@ function getOAuth2Client(): OAuth2Client {
   return cachedClient;
 }
 
+// Builds Google's consent page URL carrying the signed OAuth state
+export function getGoogleAuthUrl(state: string): string {
+  const config = requireGoogleConfig();
+  const client = getOAuth2Client();
+  return client.generateAuthUrl({
+    access_type: 'online', // one-time code only — no refresh token needed
+    scope: ['openid', 'email', 'profile'],
+    redirect_uri: config.redirectUri,
+    state,
+  });
+}
+
 // Exchanges the Google authorization code for tokens and returns the verified profile
 export async function exchangeGoogleAuthCode(
   code: string,

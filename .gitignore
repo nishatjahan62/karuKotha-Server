@@ -8,7 +8,7 @@ dist/
 .env
 .env.local
 .env.*.local
-
+/postman
 # Logs
 *.log
 npm-debug.log*
@@ -26,3 +26,6 @@ Thumbs.db
 *.tsbuildinfo
 
 /src/generated/prisma
+
+# Local agent guidance (never commit)
+AGENTS.md

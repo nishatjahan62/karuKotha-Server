@@ -15,3 +15,6 @@ export const AUTH_CODE_TTL_SECONDS = 60;
 
 // OAuth state only needs to live long enough to finish the redirect round-trip
 export const GOOGLE_STATE_TTL_SECONDS = 300;
+
+// Cookie name binding the OAuth nonce to the browser during that round-trip
+export const NONCE_COOKIE_NAME = 'oauth_nonce';
