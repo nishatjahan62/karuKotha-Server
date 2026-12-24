@@ -7,6 +7,7 @@ import { productRouter } from '../modules/product/product.routes';
 import { orderRouter } from '../modules/order/order.routes';
 import { paymentRouter } from '../modules/payment/payment.routes';
 import { adminRouter } from '../modules/admin/admin.routes';
+import { cartRouter } from '../modules/cart/cart.route';
 
 import { healthRouter } from './health';
 
@@ -19,5 +20,6 @@ rootRouter.use('/products', productRouter);
 rootRouter.use('/orders', orderRouter);
 rootRouter.use('/payments', paymentRouter);
 rootRouter.use('/admin', adminRouter);
+rootRouter.use('/cart', cartRouter);
 
 export { rootRouter };
