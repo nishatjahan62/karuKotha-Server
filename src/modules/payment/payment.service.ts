@@ -127,8 +127,8 @@ export const createCheckoutSession = async (
   // Build redirect URLs from the frontend base URL.
   const frontendUrl = env.FRONTEND_URL.replace(/\/$/, '');
 
-  const successUrl =
-    `${frontendUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}`;
+ const successUrl =
+  `${frontendUrl}/payment/success?session_id={CHECKOUT_SESSION_ID}&orderId=${encodeURIComponent(order.id)}`;
 
   const cancelUrl =
     `${frontendUrl}/payment/cancel?orderId=${encodeURIComponent(order.id)}`;
