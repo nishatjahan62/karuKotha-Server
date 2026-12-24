@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "commonjs",
     "moduleResolution": "bundler",
+    "types": ["node"],
     "lib": ["ES2022"],
     "rootDir": "src",
     "outDir": "dist",
