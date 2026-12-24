@@ -1,12 +1,18 @@
 import type { NextFunction, Request, Response } from 'express';
+import { HttpError } from '../errors/HttpError';
 
-interface HttpError extends Error {
+interface ErrorWithStatus extends Error {
   statusCode?: number;
   status?: number;
 }
 
-function isHttpError(error: unknown): error is HttpError {
-  return error instanceof Error && ('statusCode' in error || 'status' in error);
+function isHttpError(error: unknown): error is ErrorWithStatus {
+  // Class-based errors from src/errors carry statusCode; the property check
+  // keeps older duck-typed errors working through the same code path
+  return (
+    error instanceof HttpError ||
+    (error instanceof Error && ('statusCode' in error || 'status' in error))
+  );
 }
 
 function resolveStatusCode(error: unknown): number {
@@ -32,6 +38,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction,
 ): void {
+  
   const statusCode = resolveStatusCode(error);
 
   if (statusCode >= 500) {
