@@ -12,6 +12,9 @@ const envSchema = z
     CORS_ORIGIN: z.string().default('*'),
     DATABASE_URL: z.url(),
     DIRECT_URL: z.url(),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1),
+CLOUDINARY_API_KEY: z.string().min(1),
+CLOUDINARY_API_SECRET: z.string().min(1),
     // Signs login tokens — must be a long random string (32+ characters)
     JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
     // How long a login token stays valid, e.g. 15m, 12h, 7d (defaults to 15m)
