@@ -122,7 +122,16 @@ export async function getProducts(query: ProductQuery) {
     categoryId,
     minPrice,
     maxPrice,
+    sort,
   } = query;
+
+  // Resolve validated sort into a Prisma ordering.
+  const orderBy: Prisma.ProductOrderByWithRelationInput =
+    sort === 'price_asc'
+      ? { price: 'asc' }
+      : sort === 'price_desc'
+        ? { price: 'desc' }
+        : { createdAt: 'desc' };
 
   const where = {
     status: 'ACTIVE' as const,
@@ -176,7 +185,7 @@ export async function getProducts(query: ProductQuery) {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy,
       skip: (page - 1) * limit,
       take: limit,
     }),

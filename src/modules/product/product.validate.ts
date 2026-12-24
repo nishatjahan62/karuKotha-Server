@@ -2,6 +2,11 @@
 import { z } from 'zod';
 
 const productStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
+const productSortSchema = z.enum([
+  'newest',
+  'price_asc',
+  'price_desc',
+]);
 
 // Validate product specifications as a flexible JSON object.
 const specificationsSchema = z.record(
@@ -41,6 +46,7 @@ export const productQuerySchema = z
     categoryId: z.string().optional(),
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),
+    sort: productSortSchema.default('newest'),
   })
   .refine(
     (query) =>
