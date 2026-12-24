@@ -11,7 +11,7 @@ app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN }));
 app.use(express.json());
 
-app.use(rootRouter);
+app.use('/api', rootRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
