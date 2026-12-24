@@ -1,4 +1,3 @@
-
 import 'dotenv/config';
 import path from 'node:path';
 import { access } from 'node:fs/promises';
@@ -8,7 +7,9 @@ import { hashPassword } from '../src/lib/password';
 import { cloudinary } from '../src/config/cloudinary';
 import { Prisma } from '../src/generated/prisma/client';
 
+// Demo account emails
 const adminEmail = 'admin@karukotha.com';
+const customerEmail = 'customer@karukotha.com';
 
 const sellers = [
   {
@@ -420,10 +421,11 @@ async function uploadProductImage(
 async function main() {
   const adminPassword = process.env.SEED_ADMIN_PASSWORD;
   const sellerPassword = process.env.SEED_SELLER_PASSWORD;
+  const customerPassword = process.env.SEED_CUSTOMER_PASSWORD;
 
-  if (!adminPassword || !sellerPassword) {
+  if (!adminPassword || !sellerPassword || !customerPassword) {
     throw new Error(
-      'SEED_ADMIN_PASSWORD and SEED_SELLER_PASSWORD must be set in .env',
+      'SEED_ADMIN_PASSWORD, SEED_SELLER_PASSWORD and SEED_CUSTOMER_PASSWORD must be set in .env',
     );
   }
 
@@ -434,6 +436,7 @@ async function main() {
 
   const adminHashedPassword = await hashPassword(adminPassword);
   const sellerHashedPassword = await hashPassword(sellerPassword);
+  const customerHashedPassword = await hashPassword(customerPassword);
 
   // Create admin account
   await prisma.user.upsert({
@@ -448,6 +451,22 @@ async function main() {
       email: adminEmail,
       password: adminHashedPassword,
       role: 'ADMIN',
+    },
+  });
+
+  // Create customer demo account
+  await prisma.user.upsert({
+    where: { email: customerEmail },
+    update: {
+      name: 'KaruKotha Customer',
+      password: customerHashedPassword,
+      role: 'CUSTOMER',
+    },
+    create: {
+      name: 'KaruKotha Customer',
+      email: customerEmail,
+      password: customerHashedPassword,
+      role: 'CUSTOMER',
     },
   });
 
@@ -557,7 +576,8 @@ async function main() {
   }
 
   console.log('KaruKotha seed completed successfully.');
-  console.log('Admin: admin@karukotha.com');
+  console.log(`Admin: ${adminEmail}`);
+  console.log(`Customer: ${customerEmail}`);
   console.log('Sellers:', sellers.map((seller) => seller.email).join(', '));
 }
 
