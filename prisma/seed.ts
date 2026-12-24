@@ -1,5 +1,571 @@
-async function main() {
-  console.log('KaruKotha database seed');
+
+import 'dotenv/config';
+import path from 'node:path';
+import { access } from 'node:fs/promises';
+
+import { prisma } from '../src/lib/prisma';
+import { hashPassword } from '../src/lib/password';
+import { cloudinary } from '../src/config/cloudinary';
+import { Prisma } from '../src/generated/prisma/client';
+
+const adminEmail = 'admin@karukotha.com';
+
+const sellers = [
+  {
+    name: 'Ayesha Rahman',
+    email: 'ayesha@karukotha.com',
+    shopName: 'Nakshi Heritage',
+    bio: 'A passionate artisan preserving traditional Nakshi Kantha embroidery.',
+    location: 'Jamalpur, Mymensingh',
+  },
+  {
+    name: 'Nusrat Jahan',
+    email: 'nusrat@karukotha.com',
+    shopName: 'Bamboo & Beyond',
+    bio: 'Creating functional handmade crafts from natural bamboo and cane.',
+    location: 'Sylhet, Bangladesh',
+  },
+  {
+    name: 'Farhan Ahmed',
+    email: 'farhan@karukotha.com',
+    shopName: 'Mati Crafts',
+    bio: 'Crafting timeless pottery inspired by traditional Bengali techniques.',
+    location: 'Dhamrai, Dhaka',
+  },
+  {
+    name: 'Sumaiya Akter',
+    email: 'sumaiya@karukotha.com',
+    shopName: 'Resin & Roots',
+    bio: 'Designing decorative handmade pieces with gypsum and resin.',
+    location: 'Dhaka, Bangladesh',
+  },
+  {
+    name: 'Tanvir Hasan',
+    email: 'tanvir@karukotha.com',
+    shopName: "Artisan's Corner",
+    bio: 'Bringing traditional handmade craftsmanship into modern homes.',
+    location: 'Chattogram, Bangladesh',
+  },
+];
+
+const categories = [
+  {
+    name: 'Nakshi Kantha',
+    slug: 'nakshi-kantha',
+    description: 'Traditional hand-embroidered Bengali textiles.',
+  },
+  {
+    name: 'Bamboo & Cane',
+    slug: 'bamboo-cane',
+    description: 'Handwoven bamboo and cane crafts for everyday living.',
+  },
+  {
+    name: 'Clay & Pottery',
+    slug: 'clay-pottery',
+    description: 'Handcrafted clay and terracotta homeware.',
+  },
+  {
+    name: 'Gypsum & Resin',
+    slug: 'gypsum-resin',
+    description: 'Decorative handmade gypsum and resin creations.',
+  },
+];
+
+const products = [
+  // Nakshi Kantha
+  {
+    name: 'Hand-Embroidered Nakshi Kantha Throw',
+    slug: 'hand-embroidered-nakshi-kantha-throw',
+    category: 'nakshi-kantha',
+    seller: 'ayesha@karukotha.com',
+    description:
+      'Woven from layered cotton saris and finished with dense hand embroidery, this Nakshi Kantha throw brings colour and comfort to a sofa or bed. Each motif is stitched by hand, so no two pieces are exactly alike.',
+    price: 4850,
+    stock: 7,
+    image: 'nakshi-kantha-throw/image-1.jpg',
+    specifications: {
+      material: 'Layered cotton with cotton embroidery thread',
+      dimensions: '220 × 180 cm',
+      color: 'Ivory, terracotta & indigo',
+    },
+  },
+  {
+    name: 'Traditional Kantha Bed Runner',
+    slug: 'traditional-kantha-bed-runner',
+    category: 'nakshi-kantha',
+    seller: 'tanvir@karukotha.com',
+    description:
+      'A handcrafted cotton bed runner featuring traditional Kantha stitching and carefully arranged patterns.',
+    price: 3200,
+    stock: 9,
+    image: 'kantha-bed-runner/image-1.jpg',
+    specifications: {
+      material: 'Layered cotton',
+      dimensions: '200 × 60 cm',
+      color: 'Natural ivory and earthy tones',
+    },
+  },
+  {
+    name: 'Hand-Stitched Kantha Cotton Saree',
+    slug: 'hand-stitched-kantha-cotton-saree',
+    category: 'nakshi-kantha',
+    seller: 'ayesha@karukotha.com',
+    description:
+      'A traditional cotton saree enhanced with detailed hand-stitched Kantha patterns.',
+    price: 3950,
+    stock: 6,
+    image: 'kantha-cotton-saree/image-1.jpg',
+    specifications: {
+      material: 'Cotton',
+      dimensions: '6 yards',
+      color: 'Indigo and natural cotton',
+    },
+  },
+  {
+    name: 'Embroidered Kantha Cushion Cover',
+    slug: 'embroidered-kantha-cushion-cover',
+    category: 'nakshi-kantha',
+    seller: 'nusrat@karukotha.com',
+    description:
+      'A decorative cushion cover made with traditional Kantha embroidery, adding handmade character to any room.',
+    price: 950,
+    stock: 15,
+    image: 'kantha-cushion-cover/image-1.jpg',
+    specifications: {
+      material: 'Cotton fabric',
+      dimensions: '16 × 16 inches',
+      color: 'Multicolour embroidery',
+    },
+  },
+  {
+    name: 'Artisan Kantha Table Runner',
+    slug: 'artisan-kantha-table-runner',
+    category: 'nakshi-kantha',
+    seller: 'ayesha@karukotha.com',
+    description:
+      'A decorative table runner featuring intricate traditional stitching and a soft cotton finish.',
+    price: 1450,
+    stock: 8,
+    image: 'kantha-bed-runner/image-2.jpg',
+    specifications: {
+      material: 'Hand-stitched cotton',
+      dimensions: '180 × 35 cm',
+      color: 'Rust, ivory and indigo',
+    },
+  },
+
+  // Bamboo & Cane
+  {
+    name: 'Handwoven Cane Serving Tray',
+    slug: 'handwoven-cane-serving-tray',
+    category: 'bamboo-cane',
+    seller: 'nusrat@karukotha.com',
+    description:
+      'A lightweight serving tray carefully woven from natural cane for everyday serving and home styling.',
+    price: 1250,
+    stock: 12,
+    image: 'cane-serving-tray/image-1.jpg',
+    specifications: {
+      material: 'Natural cane',
+      dimensions: '35 × 25 cm',
+      color: 'Natural brown',
+    },
+  },
+  {
+    name: 'Natural Cane Pendant Lamp',
+    slug: 'natural-cane-pendant-lamp',
+    category: 'bamboo-cane',
+    seller: 'tanvir@karukotha.com',
+    description:
+      'A handcrafted pendant lampshade made with woven cane, creating a warm decorative accent.',
+    price: 2850,
+    stock: 5,
+    image: 'cane-pendant-lamp/image-1.jpg',
+    specifications: {
+      material: 'Natural cane',
+      dimensions: '35 cm diameter',
+      color: 'Natural beige',
+    },
+  },
+  {
+    name: 'Bamboo Storage Basket',
+    slug: 'bamboo-storage-basket',
+    category: 'bamboo-cane',
+    seller: 'nusrat@karukotha.com',
+    description:
+      'A versatile handwoven bamboo basket for organizing household essentials.',
+    price: 1150,
+    stock: 10,
+    image: 'handwoven-bamboo-storage-basket/image-1.jpg',
+    specifications: {
+      material: 'Natural bamboo',
+      dimensions: '30 × 25 cm',
+      color: 'Natural bamboo',
+    },
+  },
+  {
+    name: 'Woven Bamboo Fruit Basket',
+    slug: 'woven-bamboo-fruit-basket',
+    category: 'bamboo-cane',
+    seller: 'tanvir@karukotha.com',
+    description:
+      'A traditional woven bamboo basket designed for displaying and storing fresh fruit.',
+    price: 850,
+    stock: 14,
+    image: 'woven-bamboo-fruit-basket/image-1.jpg',
+    specifications: {
+      material: 'Handwoven bamboo',
+      dimensions: '28 cm diameter',
+      color: 'Natural brown',
+    },
+  },
+  {
+    name: 'Artisan Cane Breakfast Tray',
+    slug: 'artisan-cane-breakfast-tray',
+    category: 'bamboo-cane',
+    seller: 'farhan@karukotha.com',
+    description:
+      'A practical handmade cane tray with a natural finish for serving breakfast and refreshments.',
+    price: 1450,
+    stock: 7,
+    image: 'cane-serving-tray/image-2.jpg',
+    specifications: {
+      material: 'Natural cane',
+      dimensions: '38 × 28 cm',
+      color: 'Honey brown',
+    },
+  },
+
+  // Clay & Pottery
+  {
+    name: 'Handcrafted Black Clay Vase',
+    slug: 'handcrafted-black-clay-vase',
+    category: 'clay-pottery',
+    seller: 'farhan@karukotha.com',
+    description:
+      'A handcrafted black clay vase with a minimal finish, made to complement modern and traditional interiors.',
+    price: 1850,
+    stock: 8,
+    image: 'black-clay-vase/image-1.jpg',
+    specifications: {
+      material: 'Handcrafted clay',
+      dimensions: '25 cm height',
+      color: 'Matte black',
+    },
+  },
+  {
+    name: 'Traditional Clay Rice Bowl Set',
+    slug: 'traditional-clay-rice-bowl-set',
+    category: 'clay-pottery',
+    seller: 'farhan@karukotha.com',
+    description:
+      'A handmade clay bowl set inspired by traditional Bengali pottery and everyday dining.',
+    price: 1350,
+    stock: 11,
+    image: 'clay-rice-bowl-set/image-1.jpg',
+    specifications: {
+      material: 'Natural clay',
+      dimensions: 'Set of 4 bowls',
+      color: 'Terracotta',
+    },
+  },
+  {
+    name: 'Terracotta Decorative Vase Trio',
+    slug: 'terracotta-decorative-vase-trio',
+    category: 'clay-pottery',
+    seller: 'tanvir@karukotha.com',
+    description:
+      'A set of three decorative terracotta vases, each shaped and finished by hand.',
+    price: 2450,
+    stock: 6,
+    image: 'terracotta-vase-trio/image-1.jpg',
+    specifications: {
+      material: 'Terracotta clay',
+      dimensions: 'Set of 3 assorted sizes',
+      color: 'Natural terracotta',
+    },
+  },
+  {
+    name: 'Handmade Terracotta Water Pitcher',
+    slug: 'handmade-terracotta-water-pitcher',
+    category: 'clay-pottery',
+    seller: 'farhan@karukotha.com',
+    description:
+      'A traditional terracotta pitcher with a handcrafted shape and natural earthy finish.',
+    price: 1100,
+    stock: 9,
+    image: 'terracotta-water-pitcher/image-1.jpg',
+    specifications: {
+      material: 'Terracotta clay',
+      dimensions: '1.5 litre capacity',
+      color: 'Earthy terracotta',
+    },
+  },
+  {
+    name: 'Artisan Black Clay Flower Vase',
+    slug: 'artisan-black-clay-flower-vase',
+    category: 'clay-pottery',
+    seller: 'sumaiya@karukotha.com',
+    description:
+      'A second handcrafted black clay design suitable for dried flowers and decorative arrangements.',
+    price: 1550,
+    stock: 5,
+    image: 'black-clay-vase/image-2.jpg',
+    specifications: {
+      material: 'Hand-shaped clay',
+      dimensions: '22 cm height',
+      color: 'Charcoal black',
+    },
+  },
+
+  // Gypsum & Resin
+  {
+    name: 'Botanical Gypsum Wall Plaque',
+    slug: 'botanical-gypsum-wall-plaque',
+    category: 'gypsum-resin',
+    seller: 'sumaiya@karukotha.com',
+    description:
+      'A decorative gypsum wall plaque featuring botanical-inspired textures and a handcrafted finish.',
+    price: 1650,
+    stock: 8,
+    image: 'botanical-gypsum-wall-plaque/image-1.jpg',
+    specifications: {
+      material: 'Decorative gypsum',
+      dimensions: '25 × 25 cm',
+      color: 'Warm white',
+    },
+  },
+  {
+    name: 'Gold Leaf Resin Tray',
+    slug: 'gold-leaf-resin-tray',
+    category: 'gypsum-resin',
+    seller: 'sumaiya@karukotha.com',
+    description:
+      'A decorative resin tray with gold-leaf detailing, suitable for displaying accessories and small items.',
+    price: 1950,
+    stock: 6,
+    image: 'gold-leaf-resin-tray/image-1.jpg',
+    specifications: {
+      material: 'Resin with gold-leaf detailing',
+      dimensions: '30 × 20 cm',
+      color: 'Gold and ivory',
+    },
+  },
+  {
+    name: 'Marble Effect Resin Coasters',
+    slug: 'marble-effect-resin-coasters',
+    category: 'gypsum-resin',
+    seller: 'sumaiya@karukotha.com',
+    description:
+      'A set of handcrafted resin coasters with a marble-inspired pattern for everyday table styling.',
+    price: 750,
+    stock: 18,
+    image: 'marble-effect-resin-coasters/image-1.jpg',
+    specifications: {
+      material: 'Resin',
+      dimensions: 'Set of 4, 10 cm each',
+      color: 'White and grey marble effect',
+    },
+  },
+  {
+    name: 'Pressed Flower Resin Wall Art',
+    slug: 'pressed-flower-resin-wall-art',
+    category: 'gypsum-resin',
+    seller: 'sumaiya@karukotha.com',
+    description:
+      'A decorative resin artwork preserving the look of delicate botanical elements in a handmade design.',
+    price: 2250,
+    stock: 5,
+    image: 'pressed-flower-resin-wall-art/image-1.jpg',
+    specifications: {
+      material: 'Clear resin and botanical elements',
+      dimensions: '30 × 40 cm',
+      color: 'Transparent with natural floral tones',
+    },
+  },
+  {
+    name: 'Botanical Gypsum Art Panel',
+    slug: 'botanical-gypsum-art-panel',
+    category: 'gypsum-resin',
+    seller: 'tanvir@karukotha.com',
+    description:
+      'A second botanical-inspired gypsum artwork designed as a distinctive handmade wall accent.',
+    price: 1850,
+    stock: 7,
+    image: 'botanical-gypsum-wall-plaque/image-2.jpg',
+    specifications: {
+      material: 'Decorative gypsum',
+      dimensions: '30 × 30 cm',
+      color: 'Natural ivory',
+    },
+  },
+];
+
+async function uploadProductImage(
+  imagePath: string,
+  slug: string,
+): Promise<{ imageUrl: string; imagePublicId: string }> {
+  const result = await cloudinary.uploader.upload(imagePath, {
+    folder: 'karukotha/products',
+    public_id: slug,
+    resource_type: 'image',
+  });
+
+  return {
+    imageUrl: result.secure_url,
+    imagePublicId: result.public_id,
+  };
 }
 
-main();
+async function main() {
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const sellerPassword = process.env.SEED_SELLER_PASSWORD;
+
+  if (!adminPassword || !sellerPassword) {
+    throw new Error(
+      'SEED_ADMIN_PASSWORD and SEED_SELLER_PASSWORD must be set in .env',
+    );
+  }
+
+  const imageRoot = path.resolve(
+    process.cwd(),
+    '../KaruKotha-client/public/images/products',
+  );
+
+  const adminHashedPassword = await hashPassword(adminPassword);
+  const sellerHashedPassword = await hashPassword(sellerPassword);
+
+  // Create admin account
+  await prisma.user.upsert({
+    where: { email: adminEmail },
+    update: {
+      name: 'KaruKotha Admin',
+      password: adminHashedPassword,
+      role: 'ADMIN',
+    },
+    create: {
+      name: 'KaruKotha Admin',
+      email: adminEmail,
+      password: adminHashedPassword,
+      role: 'ADMIN',
+    },
+  });
+
+  // Create seller accounts
+  const sellerIds = new Map<string, string>();
+
+  for (const seller of sellers) {
+    const user = await prisma.user.upsert({
+      where: { email: seller.email },
+      update: {
+        name: seller.name,
+        password: sellerHashedPassword,
+        role: 'SELLER',
+        shopName: seller.shopName,
+        bio: seller.bio,
+        location: seller.location,
+      },
+      create: {
+        name: seller.name,
+        email: seller.email,
+        password: sellerHashedPassword,
+        role: 'SELLER',
+        shopName: seller.shopName,
+        bio: seller.bio,
+        location: seller.location,
+      },
+    });
+
+    sellerIds.set(seller.email, user.id);
+  }
+
+  // Create categories
+  const categoryIds = new Map<string, string>();
+
+  for (const category of categories) {
+    const savedCategory = await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: {
+        name: category.name,
+        description: category.description,
+      },
+      create: category,
+    });
+
+    categoryIds.set(category.slug, savedCategory.id);
+  }
+
+  // Create products and upload missing images
+  for (const item of products) {
+    const categoryId = categoryIds.get(item.category);
+    const sellerId = sellerIds.get(item.seller);
+
+    if (!categoryId || !sellerId) {
+      throw new Error(`Missing category or seller for ${item.slug}`);
+    }
+
+    const existingProduct = await prisma.product.findUnique({
+      where: { slug: item.slug },
+    });
+
+    let imageUrl = existingProduct?.imageUrl ?? null;
+    let imagePublicId = existingProduct?.imagePublicId ?? null;
+
+    if (!imageUrl || !imagePublicId) {
+      const imagePath = path.join(imageRoot, item.image);
+      await access(imagePath);
+
+      const uploadedImage = await uploadProductImage(
+        imagePath,
+        item.slug,
+      );
+
+      imageUrl = uploadedImage.imageUrl;
+      imagePublicId = uploadedImage.imagePublicId;
+    }
+
+    await prisma.product.upsert({
+      where: { slug: item.slug },
+      update: {
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        stock: item.stock,
+        status: 'ACTIVE',
+        categoryId,
+        sellerId,
+        imageUrl,
+        imagePublicId,
+        specifications: item.specifications as Prisma.InputJsonObject,
+      },
+      create: {
+        name: item.name,
+        slug: item.slug,
+        description: item.description,
+        price: item.price,
+        stock: item.stock,
+        status: 'ACTIVE',
+        categoryId,
+        sellerId,
+        imageUrl,
+        imagePublicId,
+        specifications: item.specifications as Prisma.InputJsonObject,
+      },
+    });
+
+    console.log(`Seeded product: ${item.name}`);
+  }
+
+  console.log('KaruKotha seed completed successfully.');
+  console.log('Admin: admin@karukotha.com');
+  console.log('Sellers:', sellers.map((seller) => seller.email).join(', '));
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error('Seed failed:', error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
