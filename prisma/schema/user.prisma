@@ -11,4 +11,7 @@ model User {
   orders    Order[]
   accounts  Account[]
   authCodes AuthCode[]
+    shopName  String?
+  bio       String?
+  location  String?
 }

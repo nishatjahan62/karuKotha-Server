@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 const productStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
 
+// Validate product specifications as a flexible JSON object.
+const specificationsSchema = z.record(
+  z.string(),
+  z.unknown(),
+);
+
 export const createProductSchema = z.object({
   name: z.string().trim().min(3).max(150),
   description: z.string().trim().min(10).max(5000),
@@ -10,6 +16,7 @@ export const createProductSchema = z.object({
   stock: z.coerce.number().int().min(0).default(0),
   categoryId: z.string().min(1),
   status: productStatusSchema.optional(),
+  specifications: specificationsSchema.optional(),
 });
 
 export const updateProductSchema = z.object({
@@ -19,6 +26,7 @@ export const updateProductSchema = z.object({
   stock: z.coerce.number().int().min(0).optional(),
   categoryId: z.string().min(1).optional(),
   status: productStatusSchema.optional(),
+  specifications: specificationsSchema.optional(),
 });
 
 export const productIdSchema = z.object({

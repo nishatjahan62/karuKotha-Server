@@ -1,5 +1,6 @@
 
-import type { UserRole } from '../../generated/prisma/client';
+import { randomUUID } from 'node:crypto';
+import { Prisma, type UserRole } from '../../generated/prisma/client';
 import { cloudinary } from '../../config/cloudinary';
 import { prisma } from '../../lib/prisma';
 import {
@@ -19,7 +20,7 @@ type UploadedImage = {
   imagePublicId: string;
 };
 
-// Upload the image using its memory buffer
+// Upload product image to Cloudinary.
 async function uploadProductImage(
   file: Express.Multer.File,
 ): Promise<UploadedImage> {
@@ -45,7 +46,7 @@ async function uploadProductImage(
   });
 }
 
-// Delete an image from Cloudinary
+// Delete product image from Cloudinary.
 async function deleteCloudinaryImage(publicId: string) {
   const result = await cloudinary.uploader.destroy(publicId);
 
@@ -54,7 +55,29 @@ async function deleteCloudinaryImage(publicId: string) {
   }
 }
 
-// Find a product or return 404
+// Generate a unique product slug.
+async function generateProductSlug(name: string): Promise<string> {
+  const baseSlug = name
+    .normalize('NFKD')
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+
+  const existingProduct = await prisma.product.findUnique({
+    where: { slug: baseSlug },
+    select: { id: true },
+  });
+
+  if (!existingProduct) {
+    return baseSlug;
+  }
+
+  return `${baseSlug}-${randomUUID().slice(0, 8)}`;
+}
+
+// Find a product or return 404.
 async function getProductOrThrow(id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
@@ -67,7 +90,7 @@ async function getProductOrThrow(id: string) {
   return product;
 }
 
-// Only owners and admins can manage a product
+// Check product ownership.
 function checkOwnership(
   sellerId: string,
   userId: string,
@@ -78,7 +101,7 @@ function checkOwnership(
   }
 }
 
-// Ensure the selected category exists
+// Verify category existence.
 async function checkCategory(categoryId: string) {
   const category = await prisma.category.findUnique({
     where: { id: categoryId },
@@ -90,7 +113,7 @@ async function checkCategory(categoryId: string) {
   }
 }
 
-// Get active products with search and filters
+// Fetch active products with filters and pagination.
 export async function getProducts(query: ProductQuery) {
   const {
     page,
@@ -103,13 +126,16 @@ export async function getProducts(query: ProductQuery) {
 
   const where = {
     status: 'ACTIVE' as const,
+
     ...(categoryId && { categoryId }),
+
     ...((minPrice !== undefined || maxPrice !== undefined) && {
       price: {
         ...(minPrice !== undefined && { gte: minPrice }),
         ...(maxPrice !== undefined && { lte: maxPrice }),
       },
     }),
+
     ...(search && {
       OR: [
         {
@@ -128,22 +154,33 @@ export async function getProducts(query: ProductQuery) {
     }),
   };
 
-  // Fetch products and total count together
+  // Fetch products and total count together.
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
       include: {
         category: {
-          select: { id: true, name: true, slug: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
         },
         seller: {
-          select: { id: true, name: true },
+          select: {
+            id: true,
+            name: true,
+            shopName: true,
+            bio: true,
+            location: true,
+          },
         },
       },
       orderBy: { createdAt: 'desc' },
       skip: (page - 1) * limit,
       take: limit,
     }),
+
     prisma.product.count({ where }),
   ]);
 
@@ -158,7 +195,7 @@ export async function getProducts(query: ProductQuery) {
   };
 }
 
-// Get one active product with its related data
+// Fetch one active product with maker details.
 export async function getProductById(id: string) {
   const product = await prisma.product.findFirst({
     where: {
@@ -167,10 +204,20 @@ export async function getProductById(id: string) {
     },
     include: {
       category: {
-        select: { id: true, name: true, slug: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+        },
       },
       seller: {
-        select: { id: true, name: true },
+        select: {
+          id: true,
+          name: true,
+          shopName: true,
+          bio: true,
+          location: true,
+        },
       },
     },
   });
@@ -182,7 +229,7 @@ export async function getProductById(id: string) {
   return product;
 }
 
-// Create a product for the authenticated seller
+// Create a product for the authenticated seller.
 export async function createProduct(
   userId: string,
   data: CreateProductInput,
@@ -193,21 +240,28 @@ export async function createProduct(
   let uploadedImage: UploadedImage | undefined;
 
   try {
-    // Upload the image before saving its URL
+    const slug = await generateProductSlug(data.name);
+
     if (file) {
       uploadedImage = await uploadProductImage(file);
     }
 
-    // The seller ID always comes from the authenticated user
     return await prisma.product.create({
       data: {
         name: data.name,
+        slug,
         description: data.description,
         price: data.price,
         stock: data.stock,
         status: data.status ?? 'ACTIVE',
         categoryId: data.categoryId,
         sellerId: userId,
+
+        ...(data.specifications && {
+          specifications:
+            data.specifications as Prisma.InputJsonObject,
+        }),
+
         ...(uploadedImage && {
           imageUrl: uploadedImage.imageUrl,
           imagePublicId: uploadedImage.imagePublicId,
@@ -215,23 +269,28 @@ export async function createProduct(
       },
       include: {
         category: {
-          select: { id: true, name: true, slug: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
         },
       },
     });
   } catch (error) {
-    // Remove the uploaded image if database creation fails
+    // Clean up image if product creation fails.
     if (uploadedImage) {
-      await deleteCloudinaryImage(uploadedImage.imagePublicId).catch(
-        () => undefined,
-      );
+      await deleteCloudinaryImage(
+        uploadedImage.imagePublicId,
+      ).catch(() => undefined);
     }
 
     throw error;
   }
 }
 
-// Update product details and optionally replace its image
+// Update product details and optional image.
+
 export async function updateProduct(
   id: string,
   userId: string,
@@ -241,7 +300,7 @@ export async function updateProduct(
 ) {
   const existingProduct = await getProductOrThrow(id);
 
-  // Verify that the user can manage this product
+  // Check product ownership.
   checkOwnership(existingProduct.sellerId, userId, role);
 
   if (Object.keys(data).length === 0 && !file) {
@@ -256,7 +315,6 @@ export async function updateProduct(
   let databaseUpdated = false;
 
   try {
-    // Upload the replacement image first
     if (file) {
       uploadedImage = await uploadProductImage(file);
     }
@@ -264,7 +322,30 @@ export async function updateProduct(
     const updatedProduct = await prisma.product.update({
       where: { id },
       data: {
-        ...data,
+        ...(data.name !== undefined && {
+          name: data.name,
+        }),
+        ...(data.description !== undefined && {
+          description: data.description,
+        }),
+        ...(data.price !== undefined && {
+          price: data.price,
+        }),
+        ...(data.stock !== undefined && {
+          stock: data.stock,
+        }),
+        ...(data.status !== undefined && {
+          status: data.status,
+        }),
+        ...(data.categoryId !== undefined && {
+          category: {
+            connect: { id: data.categoryId },
+          },
+        }),
+        ...(data.specifications !== undefined && {
+          specifications:
+            data.specifications as Prisma.InputJsonObject,
+        }),
         ...(uploadedImage && {
           imageUrl: uploadedImage.imageUrl,
           imagePublicId: uploadedImage.imagePublicId,
@@ -272,34 +353,39 @@ export async function updateProduct(
       },
       include: {
         category: {
-          select: { id: true, name: true, slug: true },
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+          },
         },
       },
     });
 
     databaseUpdated = true;
 
-    // Remove the old image only after the database update succeeds
+    // Delete old image after successful update.
     if (uploadedImage && existingProduct.imagePublicId) {
-      await deleteCloudinaryImage(existingProduct.imagePublicId).catch(
-        () => undefined,
-      );
+      await deleteCloudinaryImage(
+        existingProduct.imagePublicId,
+      ).catch(() => undefined);
     }
 
     return updatedProduct;
   } catch (error) {
-    // Clean up the new image only if the database update failed
+    // Clean up new image if database update fails.
     if (uploadedImage && !databaseUpdated) {
-      await deleteCloudinaryImage(uploadedImage.imagePublicId).catch(
-        () => undefined,
-      );
+      await deleteCloudinaryImage(
+        uploadedImage.imagePublicId,
+      ).catch(() => undefined);
     }
 
     throw error;
   }
 }
 
-// Delete a product only when it has no order history
+
+// Delete product only when it has no order history.
 export async function deleteProduct(
   id: string,
   userId: string,
@@ -307,10 +393,9 @@ export async function deleteProduct(
 ) {
   const product = await getProductOrThrow(id);
 
-  // Check product ownership before deletion
   checkOwnership(product.sellerId, userId, role);
 
-  // Keep products that are referenced by existing orders
+  // Preserve products referenced by existing orders.
   const orderItemCount = await prisma.orderItem.count({
     where: { productId: id },
   });
@@ -321,15 +406,15 @@ export async function deleteProduct(
     );
   }
 
-  // Delete the database record before its Cloudinary image
   await prisma.product.delete({
     where: { id },
   });
 
+  // Remove associated image after database deletion.
   if (product.imagePublicId) {
-    await deleteCloudinaryImage(product.imagePublicId).catch(
-      () => undefined,
-    );
+    await deleteCloudinaryImage(
+      product.imagePublicId,
+    ).catch(() => undefined);
   }
 
   return { id };
