@@ -28,3 +28,7 @@ export interface CallbackParams {
   googleError?: string;
   nonce?: string;
 }
+
+export interface GoogleLinkTicketInput {
+  userId: string;
+}

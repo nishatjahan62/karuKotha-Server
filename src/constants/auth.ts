@@ -3,6 +3,8 @@ export const BCRYPT_COST = 12;
 
 // Password length limits checked before hashing
 export const PASSWORD_MIN_LENGTH = 8;
+// A linking ticket is valid for only one minute
+export const GOOGLE_LINK_TICKET_TTL_SECONDS = 60;
 
 // bcrypt silently truncates input past 72 bytes, so validation must stop there
 export const PASSWORD_MAX_BYTES = 72;

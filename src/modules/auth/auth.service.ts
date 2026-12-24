@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   AUTH_CODE_TTL_SECONDS,
   AUTH_PROVIDER_GOOGLE,
+    GOOGLE_LINK_TICKET_TTL_SECONDS,
 } from '../../constants/auth';
 import { env } from '../../config/env';
 import { ConflictError, UnauthorizedError } from '../../errors/HttpError';
@@ -134,6 +135,76 @@ function nonceMatches(a: string, b: string): boolean {
 
 function hashAuthCode(rawCode: string): string {
   return createHash('sha256').update(rawCode).digest('hex');
+}
+
+function hashLinkTicket(ticket: string): string {
+  return createHash('sha256').update(ticket).digest('hex');
+}
+
+export async function createGoogleLinkTicket(
+  userId: string,
+): Promise<{ ticket: string }> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true },
+  });
+
+  if (!user) {
+    throw new UnauthorizedError('Invalid user');
+  }
+
+  const rawTicket = randomBytes(32).toString('base64url');
+
+  await prisma.oAuthLinkTicket.create({
+    data: {
+      ticketHash: hashLinkTicket(rawTicket),
+      userId,
+      expiresAt: new Date(
+        Date.now() + GOOGLE_LINK_TICKET_TTL_SECONDS * 1000,
+      ),
+    },
+  });
+
+  return { ticket: rawTicket };
+}
+
+export async function startGoogleLinkWithTicket(
+  rawTicket: string,
+): Promise<{ url: string; nonce: string }> {
+  const record = await prisma.oAuthLinkTicket.findUnique({
+    where: {
+      ticketHash: hashLinkTicket(rawTicket),
+    },
+  });
+
+  if (
+    !record ||
+    record.usedAt ||
+    record.expiresAt <= new Date()
+  ) {
+    throw new UnauthorizedError('Invalid or expired linking ticket');
+  }
+
+  // Atomic one-time consumption prevents concurrent ticket reuse.
+  const consumed = await prisma.oAuthLinkTicket.updateMany({
+    where: {
+      id: record.id,
+      usedAt: null,
+      expiresAt: { gt: new Date() },
+    },
+    data: {
+      usedAt: new Date(),
+    },
+  });
+
+  if (consumed.count === 0) {
+    throw new UnauthorizedError('Invalid or expired linking ticket');
+  }
+
+  return startGoogleFlow({
+    mode: 'link',
+    sub: record.userId,
+  });
 }
 
 // Only the hash is stored — a database leak still cannot be replayed

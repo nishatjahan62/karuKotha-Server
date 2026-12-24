@@ -5,6 +5,7 @@ import {
   exchangeHandler,
   googleCallbackHandler,
   googleLinkHandler,
+  googleLinkTicketHandler,
   googleSigninHandler,
   loginHandler,
   meHandler,
@@ -19,13 +20,25 @@ authRouter.post(
   validate({ body: registerSchema }),
   registerHandler,
 );
+
 authRouter.post('/login', validate({ body: loginSchema }), loginHandler);
+
 authRouter.get('/me', authenticate, meHandler);
+
 authRouter.get('/google', googleSigninHandler);
 authRouter.get('/google/callback', googleCallbackHandler);
+
 authRouter.post(
   '/exchange',
   validate({ body: exchangeSchema }),
   exchangeHandler,
 );
-authRouter.get('/google/link', authenticate, googleLinkHandler);
+
+// Google Account Linking
+authRouter.post(
+  '/google/link/ticket',
+  authenticate,
+  googleLinkTicketHandler,
+);
+
+authRouter.get('/google/link', googleLinkHandler);
