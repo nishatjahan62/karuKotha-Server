@@ -15,6 +15,10 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().min(1),
 CLOUDINARY_API_KEY: z.string().min(1),
 CLOUDINARY_API_SECRET: z.string().min(1),
+STRIPE_SECRET_KEY: z.string().min(1),
+STRIPE_WEBHOOK_SECRET: z.string().min(1),
+STRIPE_CURRENCY: z.enum(['bdt', 'usd']).default('bdt'),
+
     // Signs login tokens — must be a long random string (32+ characters)
     JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
     // How long a login token stays valid, e.g. 15m, 12h, 7d (defaults to 15m)
