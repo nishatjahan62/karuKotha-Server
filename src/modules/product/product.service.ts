@@ -113,28 +113,21 @@ async function checkCategory(categoryId: string) {
   }
 }
 
-// Fetch active products with filters and pagination.
-export async function getProducts(query: ProductQuery) {
+// Build product filters shared by public and seller product listings.
+function buildProductWhere(
+  query: ProductQuery,
+  sellerId?: string,
+): Prisma.ProductWhereInput {
   const {
-    page,
-    limit,
     search,
     categoryId,
     minPrice,
     maxPrice,
-    sort,
   } = query;
 
-  // Resolve validated sort into a Prisma ordering.
-  const orderBy: Prisma.ProductOrderByWithRelationInput =
-    sort === 'price_asc'
-      ? { price: 'asc' }
-      : sort === 'price_desc'
-        ? { price: 'desc' }
-        : { createdAt: 'desc' };
-
-  const where = {
-    status: 'ACTIVE' as const,
+  return {
+    // Seller listing includes both active and inactive products.
+    ...(sellerId ? { sellerId } : { status: 'ACTIVE' }),
 
     ...(categoryId && { categoryId }),
 
@@ -150,20 +143,36 @@ export async function getProducts(query: ProductQuery) {
         {
           name: {
             contains: search,
-            mode: 'insensitive' as const,
+            mode: 'insensitive',
           },
         },
         {
           description: {
             contains: search,
-            mode: 'insensitive' as const,
+            mode: 'insensitive',
           },
         },
       ],
     }),
   };
+}
 
-  // Fetch products and total count together.
+// Fetch products with filters and pagination.
+async function fetchProducts(
+  query: ProductQuery,
+  sellerId?: string,
+) {
+  const { page, limit, sort } = query;
+
+  const orderBy: Prisma.ProductOrderByWithRelationInput =
+    sort === 'price_asc'
+      ? { price: 'asc' }
+      : sort === 'price_desc'
+        ? { price: 'desc' }
+        : { createdAt: 'desc' };
+
+  const where = buildProductWhere(query, sellerId);
+
   const [products, total] = await Promise.all([
     prisma.product.findMany({
       where,
@@ -202,6 +211,20 @@ export async function getProducts(query: ProductQuery) {
       totalPages: Math.ceil(total / limit),
     },
   };
+}
+
+// Fetch active products for the public marketplace.
+export async function getProducts(query: ProductQuery) {
+  return fetchProducts(query);
+}
+
+// Fetch products belonging only to the authenticated seller.
+// No sellerId from the frontend is accepted.
+export async function getSellerProducts(
+  sellerId: string,
+  query: ProductQuery,
+) {
+  return fetchProducts(query, sellerId);
 }
 
 // Fetch one active product with maker details.
@@ -299,7 +322,6 @@ export async function createProduct(
 }
 
 // Update product details and optional image.
-
 export async function updateProduct(
   id: string,
   userId: string,
@@ -309,7 +331,6 @@ export async function updateProduct(
 ) {
   const existingProduct = await getProductOrThrow(id);
 
-  // Check product ownership.
   checkOwnership(existingProduct.sellerId, userId, role);
 
   if (Object.keys(data).length === 0 && !file) {
@@ -373,7 +394,6 @@ export async function updateProduct(
 
     databaseUpdated = true;
 
-    // Delete old image after successful update.
     if (uploadedImage && existingProduct.imagePublicId) {
       await deleteCloudinaryImage(
         existingProduct.imagePublicId,
@@ -382,7 +402,6 @@ export async function updateProduct(
 
     return updatedProduct;
   } catch (error) {
-    // Clean up new image if database update fails.
     if (uploadedImage && !databaseUpdated) {
       await deleteCloudinaryImage(
         uploadedImage.imagePublicId,
@@ -392,7 +411,6 @@ export async function updateProduct(
     throw error;
   }
 }
-
 
 // Delete product only when it has no order history.
 export async function deleteProduct(
@@ -404,7 +422,6 @@ export async function deleteProduct(
 
   checkOwnership(product.sellerId, userId, role);
 
-  // Preserve products referenced by existing orders.
   const orderItemCount = await prisma.orderItem.count({
     where: { productId: id },
   });
@@ -419,7 +436,6 @@ export async function deleteProduct(
     where: { id },
   });
 
-  // Remove associated image after database deletion.
   if (product.imagePublicId) {
     await deleteCloudinaryImage(
       product.imagePublicId,

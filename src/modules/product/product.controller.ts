@@ -9,7 +9,7 @@ import type {
   UpdateProductInput,
 } from './product.types';
 
-// Get products using query filters
+// Get public products using query filters.
 export async function getProducts(req: Request, res: Response) {
   const result = await productService.getProducts(
     req.query as unknown as ProductQuery,
@@ -18,7 +18,19 @@ export async function getProducts(req: Request, res: Response) {
   return sendSuccess(res, result, 'Products fetched successfully');
 }
 
-// Get a single product by ID
+// Get only the authenticated seller's products.
+export async function getMyProducts(req: Request, res: Response) {
+  const user = getAuthenticatedUser(req);
+
+  const result = await productService.getSellerProducts(
+    user.id,
+    req.query as unknown as ProductQuery,
+  );
+
+  return sendSuccess(res, result, 'Your products fetched successfully');
+}
+
+// Get a single product by ID.
 export async function getProductById(req: Request, res: Response) {
   const product = await productService.getProductById(
     req.params.id as string,
@@ -27,7 +39,7 @@ export async function getProductById(req: Request, res: Response) {
   return sendSuccess(res, product, 'Product fetched successfully');
 }
 
-// Create a product for the authenticated seller
+// Create a product for the authenticated seller.
 export async function createProduct(req: Request, res: Response) {
   const user = getAuthenticatedUser(req);
 
@@ -40,7 +52,7 @@ export async function createProduct(req: Request, res: Response) {
   return sendSuccess(res, product, 'Product created successfully', 201);
 }
 
-// Update product details or its image
+// Update product details or its image.
 export async function updateProduct(req: Request, res: Response) {
   const user = getAuthenticatedUser(req);
 
@@ -55,7 +67,7 @@ export async function updateProduct(req: Request, res: Response) {
   return sendSuccess(res, product, 'Product updated successfully');
 }
 
-// Delete a product owned by the seller or managed by admin
+// Delete a product owned by the seller or managed by admin.
 export async function deleteProduct(req: Request, res: Response) {
   const user = getAuthenticatedUser(req);
 

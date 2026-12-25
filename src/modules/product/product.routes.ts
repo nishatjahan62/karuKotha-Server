@@ -14,20 +14,31 @@ import {
 
 export const productRouter = Router();
 
-// Public routes
+// Public route: Get all active marketplace products.
 productRouter.get(
   '/',
   validate({ query: productQuerySchema }),
   productController.getProducts,
 );
 
+// Protected route: Get only the logged-in seller's products.
+// The seller ID comes from the authenticated token, not the request query.
+productRouter.get(
+  '/my-products',
+  authenticate,
+  authorize('SELLER'),
+  validate({ query: productQuerySchema }),
+  productController.getMyProducts,
+);
+
+// Public route: Get one active product.
 productRouter.get(
   '/:id',
   validate({ params: productIdSchema }),
   productController.getProductById,
 );
 
-// Protected routes
+// Create a product.
 productRouter.post(
   '/',
   authenticate,
@@ -37,6 +48,7 @@ productRouter.post(
   productController.createProduct,
 );
 
+// Update a product.
 productRouter.patch(
   '/:id',
   authenticate,
@@ -49,6 +61,7 @@ productRouter.patch(
   productController.updateProduct,
 );
 
+// Delete a product.
 productRouter.delete(
   '/:id',
   authenticate,

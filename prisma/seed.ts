@@ -1,3 +1,4 @@
+
 import 'dotenv/config';
 import path from 'node:path';
 import { access } from 'node:fs/promises';
@@ -297,7 +298,7 @@ const products = [
     stock: 9,
     image: 'terracotta-water-pitcher/image-1.jpg',
     specifications: {
-      material: 'Terracotta clay',
+      material: 'Terracotta',
       dimensions: '1.5 litre capacity',
       color: 'Earthy terracotta',
     },
@@ -402,6 +403,7 @@ const products = [
   },
 ];
 
+// Upload product image to Cloudinary
 async function uploadProductImage(
   imagePath: string,
   slug: string,
@@ -416,6 +418,174 @@ async function uploadProductImage(
     imageUrl: result.secure_url,
     imagePublicId: result.public_id,
   };
+}
+
+// Create demo orders
+async function seedDemoOrders(customerId: string) {
+  const demoOrders = [
+    {
+      id: 'karukotha-demo-order-1',
+      status: 'DELIVERED',
+      paymentStatus: 'COMPLETED',
+      daysAgo: 12,
+      items: [
+        {
+          slug: 'hand-embroidered-nakshi-kantha-throw',
+          quantity: 1,
+        },
+        {
+          slug: 'hand-stitched-kantha-cotton-saree',
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: 'karukotha-demo-order-2',
+      status: 'SHIPPED',
+      paymentStatus: 'COMPLETED',
+      daysAgo: 5,
+      items: [
+        {
+          slug: 'artisan-kantha-table-runner',
+          quantity: 2,
+        },
+      ],
+    },
+    {
+      id: 'karukotha-demo-order-3',
+      status: 'PAID',
+      paymentStatus: 'COMPLETED',
+      daysAgo: 3,
+      items: [
+        {
+          slug: 'handwoven-cane-serving-tray',
+          quantity: 1,
+        },
+        {
+          slug: 'bamboo-storage-basket',
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: 'karukotha-demo-order-4',
+      status: 'PENDING',
+      paymentStatus: 'PENDING',
+      daysAgo: 1,
+      items: [
+        {
+          slug: 'handcrafted-black-clay-vase',
+          quantity: 1,
+        },
+        {
+          slug: 'traditional-clay-rice-bowl-set',
+          quantity: 1,
+        },
+      ],
+    },
+    {
+      id: 'karukotha-demo-order-5',
+      status: 'CANCELLED',
+      paymentStatus: 'REFUNDED',
+      daysAgo: 8,
+      items: [
+        {
+          slug: 'gold-leaf-resin-tray',
+          quantity: 1,
+        },
+        {
+          slug: 'marble-effect-resin-coasters',
+          quantity: 2,
+        },
+      ],
+    },
+  ] as const;
+
+  for (const demoOrder of demoOrders) {
+    const orderItems = [];
+
+    for (const item of demoOrder.items) {
+      const product = await prisma.product.findUnique({
+        where: { slug: item.slug },
+      });
+
+      if (!product) {
+        throw new Error(
+          `Product not found for demo order: ${item.slug}`,
+        );
+      }
+
+      orderItems.push({
+        productId: product.id,
+        quantity: item.quantity,
+        unitPrice: product.price,
+      });
+    }
+
+    const totalAmount = orderItems.reduce(
+      (total, item) =>
+        total.add(item.unitPrice.mul(item.quantity)),
+      new Prisma.Decimal(0),
+    );
+
+    const createdAt = new Date(
+      Date.now() - demoOrder.daysAgo * 24 * 60 * 60 * 1000,
+    );
+
+    const paidAt =
+      demoOrder.paymentStatus === 'PENDING' ? null : createdAt;
+
+    await prisma.order.upsert({
+      where: {
+        id: demoOrder.id,
+      },
+      update: {
+        status: demoOrder.status,
+        totalAmount,
+        createdAt,
+        customerId,
+        items: {
+          deleteMany: {},
+          create: orderItems,
+        },
+        payment: {
+          upsert: {
+            create: {
+              amount: totalAmount,
+              status: demoOrder.paymentStatus,
+              paidAt,
+            },
+            update: {
+              amount: totalAmount,
+              status: demoOrder.paymentStatus,
+              paidAt,
+            },
+          },
+        },
+      },
+      create: {
+        id: demoOrder.id,
+        status: demoOrder.status,
+        totalAmount,
+        createdAt,
+        customerId,
+        items: {
+          create: orderItems,
+        },
+        payment: {
+          create: {
+            amount: totalAmount,
+            status: demoOrder.paymentStatus,
+            paidAt,
+          },
+        },
+      },
+    });
+
+    console.log(
+      `Seeded demo order: ${demoOrder.id} (${demoOrder.status})`,
+    );
+  }
 }
 
 async function main() {
@@ -455,7 +625,7 @@ async function main() {
   });
 
   // Create customer demo account
-  await prisma.user.upsert({
+  const customer = await prisma.user.upsert({
     where: { email: customerEmail },
     update: {
       name: 'KaruKotha Customer',
@@ -575,10 +745,14 @@ async function main() {
     console.log(`Seeded product: ${item.name}`);
   }
 
+  // Seed dashboard demo orders
+  await seedDemoOrders(customer.id);
+
   console.log('KaruKotha seed completed successfully.');
   console.log(`Admin: ${adminEmail}`);
   console.log(`Customer: ${customerEmail}`);
   console.log('Sellers:', sellers.map((seller) => seller.email).join(', '));
+  console.log('Demo orders: 5');
 }
 
 main()
