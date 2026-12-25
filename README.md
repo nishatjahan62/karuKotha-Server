@@ -2,183 +2,189 @@
 
 **Every Craft Has a Story.**
 
-KaruKotha is a handmade crafts marketplace focused on showcasing traditional Bangladeshi craftsmanship. This repository contains the REST API and backend services.
+REST API for KaruKotha, a handmade crafts marketplace connecting customers with Bangladeshi artisans.
 
-## Overview
+## Live Links
 
-The backend manages authentication, users, product catalogs, categories, orders, payments, and administrative operations.
+- **Frontend:** https://karu-kotha-client.vercel.app
+- **Backend API:** https://karukotha-server.onrender.com/api
+- **Health Check:** https://karukotha-server.onrender.com/api/health
+- **Backend Repository:** https://github.com/nishatjahan62/karuKotha-Server
+- **Frontend Repository:** https://github.com/nishatjahan62/karuKotha-Client
 
 ## Tech Stack
 
-- Node.js
-- Express.js
-- TypeScript
-- PostgreSQL
-- Prisma ORM
+- Node.js, Express, TypeScript
+- PostgreSQL, Prisma 7
 - Zod
-- JWT Authentication
+- JWT, bcryptjs
 - Google OAuth
 - Cloudinary
-- Stripe
-- Helmet
-- CORS
+- Stripe Checkout
 
 ## Features
 
-### Authentication & Authorization
-- Customer, Seller, and Admin roles
-- User registration and login
-- JWT-based authentication
-- Protected API routes
-- Role-based authorization
-- Google OAuth integration
+- Email/password and Google authentication
+- JWT-based authentication and role-based authorization
+- Admin, Seller, and Customer roles
+- Product and category management
+- Product image uploads with Cloudinary
+- Server-side search, filtering, sorting, and pagination
+- Shopping cart and checkout
+- Stripe payment integration and webhook handling
+- Order creation, history, and status management
+- Admin dashboard and platform management
+- Input validation and centralized error handling
 
-### Categories
-- Retrieve product categories
-- Category details
-- Category-based product organization
+## Getting Started
 
-### Products
-- Create and manage products
-- Product image uploads through Cloudinary
-- Product search and filtering
-- Price range filtering
-- Pagination and sorting
-- Product details
+### Prerequisites
 
-### Orders
-- Create customer orders
-- Retrieve order information
-- Manage order status
-- Order ownership validation
+- Node.js
+- npm
+- PostgreSQL
+- Cloudinary account
+- Stripe account
+- Google OAuth credentials (optional)
 
-### Payments
-- Stripe Checkout Session creation
-- Payment verification through Stripe webhooks
-- Payment status management
-- Idempotent payment processing
-- Atomic stock deduction to prevent overselling
-
-### Administration
-- Admin-protected operations
-- Manage users and marketplace data
-
-## Project Structure
-
-```text
-src/
-├── config/
-├── generated/
-├── middleware/
-├── modules/
-│   ├── auth/
-│   ├── category/
-│   ├── product/
-│   ├── order/
-│   ├── payment/
-│   └── admin/
-├── routes/
-├── utils/
-├── app.ts
-└── server.ts
-
-prisma/
-├── migrations/
-├── schema/
-└── seed.ts
-```
-
-## Environment Variables
-
-Create a `.env` file in the project root.
-
-```env
-PORT=5000
-NODE_ENV=development
-
-DATABASE_URL=
-DIRECT_URL=
-
-JWT_SECRET=
-JWT_EXPIRES_IN=
-
-FRONTEND_URL=http://localhost:3000
-CORS_ORIGIN=http://localhost:3000
-
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-```
-
-Never commit `.env` or expose secret credentials.
-
-## Installation
+### Installation
 
 ```bash
-git clone <backend-repository-url>
-cd karuKotha-server
+git clone https://github.com/nishatjahan62/karuKotha-Server.git
+
+cd karuKotha-Server
+
 npm install
 ```
 
-## Database Setup
+### Environment Setup
 
-Generate Prisma Client:
+Create your `.env` file by following `.env.example`:
 
 ```bash
-npx prisma generate
+cp .env.example .env
 ```
 
-Run migrations:
+Configure the required credentials and environment variables.
+
+**Note:** Never commit your actual `.env` file or expose sensitive credentials.
+
+### Database Setup
 
 ```bash
-npx prisma migrate dev
-```
-
-Seed the database:
-
-```bash
+npm run prisma:generate
+npm run db:migrate
 npm run db:seed
 ```
 
-## Run Locally
+### Run Development Server
 
 ```bash
 npm run dev
 ```
 
-Backend API:
+API: `http://localhost:5000/api`
 
-`http://localhost:5000/api`
+### Production Build
 
-Health Check:
+```bash
+npm run build
+npm run start
+```
 
-`http://localhost:5000/api/health`
+## Available Scripts
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start development server |
+| `npm run build` | Build the application |
+| `npm run start` | Start production server |
+| `npm run typecheck` | TypeScript type checking |
+| `npm run lint` | Run ESLint |
+| `npm run format` | Format code |
+| `npm run prisma:generate` | Generate Prisma Client |
+| `npm run db:migrate` | Run database migrations |
+| `npm run db:deploy` | Deploy database migrations |
+| `npm run db:studio` | Open Prisma Studio |
+| `npm run db:seed` | Seed initial data |
+
+## Project Structure
+
+```text
+prisma/
+├── migrations/
+├── schema/
+└── seed.ts
+
+src/
+├── config/
+├── constants/
+├── errors/
+├── lib/
+├── middleware/
+├── modules/
+│   ├── admin/
+│   ├── auth/
+│   ├── cart/
+│   ├── category/
+│   ├── order/
+│   ├── payment/
+│   └── product/
+├── routes/
+├── utils/
+├── app.ts
+└── server.ts
+```
 
 ## API Modules
 
-| Module | Base Endpoint |
+| Module | Responsibility |
 |---|---|
-| Authentication | `/api/auth` |
-| Categories | `/api/categories` |
-| Products | `/api/products` |
-| Orders | `/api/orders` |
-| Payments | `/api/payments` |
-| Administration | `/api/admin` |
+| Auth | Registration, login, Google OAuth |
+| Admin | Dashboard and platform management |
+| Category | Category management |
+| Product | Product CRUD and discovery |
+| Cart | Shopping cart management |
+| Order | Order creation and management |
+| Payment | Stripe checkout and payment handling |
 
-## Payment Integration
+**Base URL:** `/api`
 
-Stripe Checkout handles customer payments. Stripe webhooks notify the backend about payment events. The backend verifies payment status and processes order confirmation and stock updates.
+Protected routes use JWT authentication and role-based authorization.
 
-## Frontend
+## Database
 
-Frontend Repository: <frontend-repository-url>
+PostgreSQL with Prisma ORM.
+
+Main models include:
+
+- User
+- Account
+- AuthCode
+- OAuthLinkTicket
+- Category
+- Product
+- Cart
+- CartItem
+- Order
+- OrderItem
+- Payment
+
+## Deployment
+
+The backend is deployed on Render.
+
+- Production API: https://karukotha-server.onrender.com/api
+- Configure environment variables in the hosting provider.
+- Apply production database migrations.
+- Configure Stripe webhooks, Cloudinary, Google OAuth, and frontend CORS settings.
+
+## Related Project
+
+**Frontend Repository:** https://github.com/nishatjahan62/karuKotha-Client
+
+**Live Application:** https://karu-kotha-client.vercel.app
 
 ---
 
-**KaruKotha — Celebrating Handmade Heritage.**
+**KaruKotha — Every Craft Has a Story.**
