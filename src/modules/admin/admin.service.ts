@@ -1,13 +1,18 @@
 
 import { Prisma } from '../../generated/prisma/client';
 
-import { NotFoundError } from '../../errors/HttpError';
+import {
+  BadRequestError,
+  ForbiddenError,
+  NotFoundError,
+} from '../../errors/HttpError';
 import { prisma } from '../../lib/prisma';
 
 import type {
   AdminOrderQuery,
   AdminProductQuery,
   AdminUserQuery,
+  UpdateAdminUserRoleInput,
 } from './admin.types';
 
 // Get dashboard statistics.
@@ -22,33 +27,23 @@ export async function getDashboardStats() {
     revenue,
   ] = await Promise.all([
     prisma.user.count(),
-
     prisma.user.groupBy({
       by: ['role'],
       _count: { _all: true },
     }),
-
     prisma.product.count(),
-
     prisma.product.groupBy({
       by: ['status'],
       _count: { _all: true },
     }),
-
     prisma.order.count(),
-
     prisma.order.groupBy({
       by: ['status'],
       _count: { _all: true },
     }),
-
     prisma.payment.aggregate({
-      where: {
-        status: 'COMPLETED',
-      },
-      _sum: {
-        amount: true,
-      },
+      where: { status: 'COMPLETED' },
+      _sum: { amount: true },
     }),
   ]);
 
@@ -60,7 +55,6 @@ export async function getDashboardStats() {
         count: item._count._all,
       })),
     },
-
     products: {
       total: totalProducts,
       byStatus: productsByStatus.map((item) => ({
@@ -68,7 +62,6 @@ export async function getDashboardStats() {
         count: item._count._all,
       })),
     },
-
     orders: {
       total: totalOrders,
       byStatus: ordersByStatus.map((item) => ({
@@ -76,7 +69,6 @@ export async function getDashboardStats() {
         count: item._count._all,
       })),
     },
-
     revenue: revenue._sum.amount?.toString() ?? '0.00',
   };
 }
@@ -116,7 +108,6 @@ export async function getUsers(query: AdminUserQuery) {
       take: limit,
       orderBy: { createdAt: 'desc' },
     }),
-
     prisma.user.count({ where }),
   ]);
 
@@ -158,6 +149,47 @@ export async function getUserById(id: string) {
   return user;
 }
 
+// Update a customer's or seller's role.
+export async function updateUserRole(
+  id: string,
+  input: UpdateAdminUserRoleInput,
+  currentAdminId: string,
+) {
+  if (id === currentAdminId) {
+    throw new BadRequestError('You cannot change your own role');
+  }
+
+  const existingUser = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      role: true,
+    },
+  });
+
+  if (!existingUser) {
+    throw new NotFoundError('User not found');
+  }
+
+  if (existingUser.role === 'ADMIN') {
+    throw new ForbiddenError('Admin roles cannot be changed here');
+  }
+
+  return prisma.user.update({
+    where: { id },
+    data: {
+      role: input.role,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      updatedAt: true,
+    },
+  });
+}
+
 // Get products for admin moderation.
 export async function getAdminProducts(query: AdminProductQuery) {
   const { page, limit, search, status, categoryId, sellerId } = query;
@@ -196,7 +228,6 @@ export async function getAdminProducts(query: AdminProductQuery) {
       take: limit,
       orderBy: { createdAt: 'desc' },
     }),
-
     prisma.product.count({ where }),
   ]);
 
@@ -268,7 +299,6 @@ export async function getAdminOrders(query: AdminOrderQuery) {
       take: limit,
       orderBy: { createdAt: 'desc' },
     }),
-
     prisma.order.count({ where }),
   ]);
 

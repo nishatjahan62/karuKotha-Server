@@ -27,3 +27,7 @@ export type AdminOrderQuery = {
   status?: OrderStatus;
   customerId?: string;
 };
+
+export type UpdateAdminUserRoleInput = {
+  role: 'CUSTOMER' | 'SELLER';
+};

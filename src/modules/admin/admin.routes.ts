@@ -12,6 +12,7 @@ import {
   adminOrderQuerySchema,
   adminProductQuerySchema,
   adminUserQuerySchema,
+  updateAdminUserRoleSchema,
   updateProductStatusSchema,
 } from './admin.validate';
 
@@ -37,6 +38,15 @@ adminRouter.get(
   '/users/:id',
   validate({ params: adminIdSchema }),
   adminController.getUserById,
+);
+
+adminRouter.patch(
+  '/users/:id/role',
+  validate({
+    params: adminIdSchema,
+    body: updateAdminUserRoleSchema,
+  }),
+  adminController.updateUserRole,
 );
 
 // Product moderation.

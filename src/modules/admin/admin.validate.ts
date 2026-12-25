@@ -12,6 +12,11 @@ export const adminUserQuerySchema = z.object({
   role: z.enum(['CUSTOMER', 'SELLER', 'ADMIN']).optional(),
 });
 
+// Only CUSTOMER and SELLER roles can be assigned from user management.
+export const updateAdminUserRoleSchema = z.object({
+  role: z.enum(['CUSTOMER', 'SELLER']),
+});
+
 export const adminProductQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
