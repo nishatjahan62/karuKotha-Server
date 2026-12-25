@@ -14,13 +14,26 @@ REST API for KaruKotha, a handmade crafts marketplace connecting customers with 
 
 ## Tech Stack
 
-- Node.js, Express, TypeScript
-- PostgreSQL, Prisma 7
-- Zod
-- JWT, bcryptjs
-- Google OAuth
-- Cloudinary
-- Stripe Checkout
+- **Runtime:** Node.js
+- **Framework:** Express.js 5
+- **Language:** TypeScript
+- **Database:** PostgreSQL
+- **ORM:** Prisma 7
+- **Authentication:** JWT, Google OAuth
+- **Password Hashing:** bcryptjs
+- **Validation:** Zod
+- **Image Storage:** Cloudinary
+- **File Upload:** Multer
+- **Payment Gateway:** Stripe
+- **Security:** Helmet, CORS
+- **Environment Configuration:** dotenv
+
+### Development Tools
+
+- TypeScript
+- tsx
+- ESLint
+- Prettier
 
 ## Features
 
@@ -136,21 +149,21 @@ src/
 └── server.ts
 ```
 
-## API Modules
-
-| Module | Responsibility |
-|---|---|
-| Auth | Registration, login, Google OAuth |
-| Admin | Dashboard and platform management |
-| Category | Category management |
-| Product | Product CRUD and discovery |
-| Cart | Shopping cart management |
-| Order | Order creation and management |
-| Payment | Stripe checkout and payment handling |
+## API Endpoints
 
 **Base URL:** `/api`
 
-Protected routes use JWT authentication and role-based authorization.
+| Module | Endpoints |
+|---|---|
+| Auth | `/auth/register`, `/auth/login`, `/auth/me`, `/auth/google` |
+| Admin | `/admin/*` |
+| Categories | `/categories`, `/categories/:id` |
+| Products | `/products`, `/products/:id` |
+| Cart | `/cart`, `/cart/items` |
+| Orders | `/orders`, `/orders/my-orders`, `/orders/:id` |
+| Payments | `/payments/checkout`, `/payments/orders/:orderId` |
+
+Protected endpoints require JWT authentication and role-based authorization.
 
 ## Database
 
@@ -174,16 +187,15 @@ Main models include:
 
 The backend is deployed on Render.
 
-- Production API: https://karukotha-server.onrender.com/api
+- **Production API:** https://karukotha-server.onrender.com/api
 - Configure environment variables in the hosting provider.
 - Apply production database migrations.
 - Configure Stripe webhooks, Cloudinary, Google OAuth, and frontend CORS settings.
 
 ## Related Project
 
-**Frontend Repository:** https://github.com/nishatjahan62/karuKotha-Client
-
-**Live Application:** https://karu-kotha-client.vercel.app
+- **Frontend Repository:** https://github.com/nishatjahan62/karuKotha-Client
+- **Live Application:** https://karu-kotha-client.vercel.app
 
 ---
 
